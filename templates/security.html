@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>FortiVault | Security Center</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+
+</head>
+
+<body>
+
+<div class="vault-page">
+
+    <header class="dashboard-header">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                🛡️
+            </div>
+
+            <div>
+
+                <h2>Security Center</h2>
+
+                <span>
+                    FortiVault Protection
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <a
+            href="{{ url_for('dashboard') }}"
+            class="logout-button"
+        >
+            ← Dashboard
+        </a>
+
+    </header>
+
+
+    <main class="vault-main">
+
+        <section class="security-overview">
+
+            <div class="security-large-icon">
+                🛡️
+            </div>
+
+            <h1>
+                Security Status
+            </h1>
+
+            <div class="security-badge">
+                <span class="security-dot"></span>
+                PROTECTED
+            </div>
+
+            <p>
+                Welcome, {{ username }}.
+                Your FortiVault security monitoring
+                is active.
+            </p>
+
+        </section>
+
+
+        <section class="events-section">
+
+            <div class="section-header">
+
+                <div>
+
+                    <p class="section-label">
+                        SECURITY LOG
+                    </p>
+
+                    <h2>
+                        Recent Events
+                    </h2>
+
+                </div>
+
+            </div>
+
+
+            {% if events %}
+
+                <div class="file-list">
+
+                    {% for event in events %}
+
+                        <div class="file-row">
+
+                            <div class="file-icon">
+                                {% if event.severity == "CRITICAL" %}
+                                    🚨
+                                {% else %}
+                                    🛡️
+                                {% endif %}
+                            </div>
+
+                            <div class="file-details">
+
+                                <strong>
+                                    {{ event.event_type }}
+                                </strong>
+
+                                <span>
+                                    {{ event.description }}
+                                </span>
+
+                                <small>
+                                    {{ event.created_at }}
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="empty-vault">
+
+                    <div class="empty-icon">
+                        ✅
+                    </div>
+
+                    <h3>
+                        No security events
+                    </h3>
+
+                    <p>
+                        No suspicious activity has
+                        been recorded for your account.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+
+</html>

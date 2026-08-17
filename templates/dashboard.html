@@ -19,66 +19,319 @@
 
 </head>
 
+
 <body>
 
-    <main class="auth-container">
+<div class="dashboard">
 
-        <section class="login-card">
+    <!-- ================= NAVBAR ================= -->
 
-            <div class="logo">
-                🛡️
+    <header class="dashboard-header">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                🔐
             </div>
 
-            <h1>
-                Welcome, {{ username }}
-            </h1>
+            <div>
 
-            <p class="subtitle">
-                Your FortiVault workspace is unlocked.
-            </p>
+                <h2>FortiVault</h2>
 
-            <div class="alert success">
-                🟢 Security Status: Protected
+                <span>
+                    Secure Workspace
+                </span>
+
             </div>
 
-            <p>
-                📁 Secure Vault
-            </p>
+        </div>
 
-            <br>
 
-            <p>
-                🔐 Encrypted Files
-            </p>
+        <div class="header-user">
 
-            <br>
+            <div class="user-info">
 
-            <p>
-                💬 Private Communication
-            </p>
+                <span class="user-label">
+                    Logged in as
+                </span>
 
-            <br>
+                <strong>
+                    {{ username }}
+                </strong>
 
-            <p>
-                🚨 Intrusion Detection
-            </p>
+            </div>
 
-            <br><br>
 
             <a
                 href="{{ url_for('logout') }}"
-                class="login-button"
-                style="
-                    display:block;
-                    text-decoration:none;
-                "
+                class="logout-button"
             >
-                Secure Logout
+                Logout
             </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- ================= MAIN ================= -->
+
+    <main class="dashboard-main">
+
+
+        <!-- Welcome -->
+
+        <section class="welcome-section">
+
+            <div>
+
+                <p class="welcome-label">
+                    SECURE SESSION
+                </p>
+
+                <h1>
+                    Welcome back, {{ username }}
+                </h1>
+
+                <p>
+                    Your private workspace is protected.
+                </p>
+
+            </div>
+
+
+            <div class="security-badge">
+
+                <span class="security-dot"></span>
+
+                SYSTEM PROTECTED
+
+            </div>
 
         </section>
 
+
+
+        <!-- ================= CARDS ================= -->
+
+        <section class="dashboard-grid">
+
+
+            <!-- VAULT -->
+
+            <a
+                href="{{ url_for('vault') }}"
+                class="dashboard-card"
+            >
+
+                <div class="card-icon">
+                    📁
+                </div>
+
+                <div>
+
+                    <h3>
+                        Secure Vault
+                    </h3>
+
+                    <p>
+                        Store and manage your private files.
+                    </p>
+
+                </div>
+
+                <span class="card-arrow">
+                    →
+                </span>
+
+            </a>
+
+
+
+            <!-- CHAT -->
+
+            <a
+                href="{{ url_for('chat') }}"
+                class="dashboard-card"
+            >
+
+                <div class="card-icon">
+                    💬
+                </div>
+
+                <div>
+
+                    <h3>
+                        Private Chat
+                    </h3>
+
+                    <p>
+                        Communicate securely with other users.
+                    </p>
+
+                </div>
+
+                <span class="card-arrow">
+                    →
+                </span>
+
+            </a>
+
+
+
+            <!-- SECURITY -->
+
+            <a
+                href="{{ url_for('security') }}"
+                class="dashboard-card"
+            >
+
+                <div class="card-icon">
+                    🛡️
+                </div>
+
+                <div>
+
+                    <h3>
+                        Security Center
+                    </h3>
+
+                    <p>
+                        Monitor your account and security events.
+                    </p>
+
+                </div>
+
+                <span class="card-arrow">
+                    →
+                </span>
+
+            </a>
+
+
+        </section>
+
+
+
+        <!-- ================= VAULT SUMMARY ================= -->
+
+        <section class="vault-summary">
+
+            <div class="section-header">
+
+                <div>
+
+                    <p class="section-label">
+                        PRIVATE STORAGE
+                    </p>
+
+                    <h2>
+                        My Vault
+                    </h2>
+
+                </div>
+
+
+                <a
+                    href="{{ url_for('vault') }}"
+                    class="view-button"
+                >
+                    Open Vault
+                </a>
+
+            </div>
+
+
+            {% if files %}
+
+                <div class="file-list">
+
+                    {% for file in files %}
+
+                        <div class="file-row">
+
+                            <div class="file-icon">
+                                📄
+                            </div>
+
+                            <div class="file-details">
+
+                                <strong>
+                                    {{ file.original_name }}
+                                </strong>
+
+                                <span>
+                                    {{ file.created_at }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="empty-vault">
+
+                    <div class="empty-icon">
+                        🔒
+                    </div>
+
+                    <h3>
+                        Your vault is empty
+                    </h3>
+
+                    <p>
+                        Your private files will appear here.
+                    </p>
+
+                    <a
+                        href="{{ url_for('vault') }}"
+                        class="primary-button"
+                    >
+                        Open Secure Vault
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+
+
+        <!-- ================= SECURITY INFO ================= -->
+
+        <section class="security-panel">
+
+            <div class="security-panel-icon">
+                🛡️
+            </div>
+
+            <div>
+
+                <h3>
+                    FortiVault Protection Active
+                </h3>
+
+                <p>
+                    Your account is protected by
+                    authentication monitoring,
+                    encrypted storage architecture,
+                    and security event logging.
+                </p>
+
+            </div>
+
+        </section>
+
+
     </main>
+
+</div>
 
 </body>
 

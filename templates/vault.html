@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>FortiVault | Secure Vault</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+
+</head>
+
+<body>
+
+<div class="vault-page">
+
+    <header class="dashboard-header">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                🔐
+            </div>
+
+            <div>
+
+                <h2>FortiVault</h2>
+
+                <span>
+                    Secure Vault
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <a
+            href="{{ url_for('dashboard') }}"
+            class="logout-button"
+        >
+            ← Dashboard
+        </a>
+
+    </header>
+
+
+    <main class="vault-main">
+
+        <div class="vault-heading">
+
+            <div>
+
+                <p class="section-label">
+                    PRIVATE STORAGE
+                </p>
+
+                <h1>
+                    My Secure Vault
+                </h1>
+
+                <p>
+                    Store your private documents securely.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <section class="upload-box">
+
+            <div class="upload-icon">
+                📤
+            </div>
+
+            <h2>
+                Secure File Storage
+            </h2>
+
+            <p>
+                File encryption and secure storage
+                will be enabled in the next step.
+            </p>
+
+
+            <button
+                class="primary-button"
+                type="button"
+                onclick="showComingSoon()"
+            >
+                Upload File
+            </button>
+
+        </section>
+
+
+        <section class="security-panel">
+
+            <div class="security-panel-icon">
+                🔒
+            </div>
+
+            <div>
+
+                <h3>
+                    Encrypted Storage
+                </h3>
+
+                <p>
+                    Files uploaded to FortiVault will
+                    be encrypted before secure storage.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<script>
+
+function showComingSoon() {
+
+    alert(
+        "Secure file upload will be implemented next."
+    );
+
+}
+
+</script>
+
+</body>
+
+</html>

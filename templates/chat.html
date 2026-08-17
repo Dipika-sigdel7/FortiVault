@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>FortiVault | Private Chat</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+
+  <body>
+    <div class="vault-page">
+      <header class="dashboard-header">
+        <div class="brand">
+          <div class="brand-icon">💬</div>
+
+          <div>
+            <h2>Private Chat</h2>
+
+            <span> FortiVault Communication </span>
+          </div>
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="logout-button">
+          ← Dashboard
+        </a>
+      </header>
+
+      <main class="vault-main">
+        <section class="chat-placeholder">
+          <div class="chat-icon">🔐</div>
+
+          <h1>Private Communication</h1>
+
+          <p>Secure user-to-user communication will be implemented here.</p>
+
+          <div class="security-badge">ENCRYPTED CHAT</div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
