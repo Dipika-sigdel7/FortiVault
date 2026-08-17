@@ -6,19 +6,23 @@ from mysql.connector import Error
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError
 
+import os
+from functools import wraps
+
 from config import Config
 
+# Flask Configuration
 app = Flask(__name__)
-
 app.config.from_object(Config)
 
-
+# Argon2 password hasher
 password_hasher = PasswordHasher()
 
-
+# Maximum incorrect login attempts
 MAX_LOGIN_ATTEMPTS = 3
 
 
+# Database Connection
 def get_db():
 
     try:
@@ -40,6 +44,7 @@ def get_db():
         return None
 
 
+# Home
 @app.route("/")
 def index():
 
@@ -50,6 +55,7 @@ def index():
     return redirect(url_for("login"))
 
 
+# Register
 @app.route("/register", methods=["GET", "POST"])
 def register():
 
@@ -63,24 +69,37 @@ def register():
 
         confirm_password = request.form.get("confirm_password", "")
 
+        # Check Required Fields
+
         if not username or not email or not password:
 
             flash("All fields are required.", "error")
 
             return redirect(url_for("register"))
 
-        if password != confirm_password:
+        # CHECK USERNAME LENGTH
 
-            flash("Passwords do not match.", "error")
+        if len(username) < 3:
+
+            flash("Username must contain at least 3 characters.", "error")
 
             return redirect(url_for("register"))
 
+        # Check password length
         if len(password) < 8:
 
             flash("Password must contain at least 8 characters.", "error")
 
             return redirect(url_for("register"))
 
+        # check password match
+        if password != confirm_password:
+
+            flash("Passwords do not match.", "error")
+
+            return redirect(url_for("register"))
+
+        #  Database Connection
         connection = get_db()
 
         if connection is None:
@@ -93,6 +112,7 @@ def register():
 
         try:
 
+            # Check Username/Email
             cursor.execute(
                 """
                 SELECT id
@@ -111,17 +131,21 @@ def register():
 
                 return redirect(url_for("register"))
 
+            # Hash password with Argon2
             password_hash = password_hasher.hash(password)
 
+            # create user
             cursor.execute(
                 """
                 INSERT INTO users
                 (
                     username,
                     email,
-                    password_hash
+                    password_hash,
+                    failed_attempts,
+                    account_locked
                 )
-                VALUES (%s, %s, %s)
+                VALUES (%s, %s, %s,0,FALSE)
                 """,
                 (username, email, password_hash),
             )
@@ -151,6 +175,7 @@ def register():
     return render_template("register.html")
 
 
+# Login
 @app.route("/login", methods=["GET", "POST"])
 def login():
 
@@ -160,12 +185,14 @@ def login():
 
         password = request.form.get("password", "")
 
+        # Check Required fields
         if not username or not password:
 
             flash("Username and password are required.", "error")
 
             return redirect(url_for("login"))
 
+        # Database Connection
         connection = get_db()
 
         if connection is None:
@@ -178,9 +205,15 @@ def login():
 
         try:
 
+            # Find User
             cursor.execute(
                 """
-                SELECT *
+                SELECT 
+                id,
+                username,
+                email,
+                password_hash,
+                failed_attempts,
                 FROM users
                 WHERE username = %s
                 """,
@@ -191,8 +224,9 @@ def login():
 
             ip_address = request.remote_addr
 
-            user_agent = request.headers.get("User-Agent")
+            user_agent = request.headers.get("User-Agent", "")
 
+            # User doesnot exist
             if not user:
 
                 cursor.execute(
@@ -223,16 +257,19 @@ def login():
 
                 return redirect(url_for("login"))
 
+            # Account Already Locked
             if user["account_locked"]:
 
                 flash("This account is locked because of suspicious activity.", "error")
 
                 return redirect(url_for("login"))
 
+            # Verify Argon2 password
             try:
 
                 password_hasher.verify(user["password_hash"], password)
 
+                # Password Correct
                 cursor.execute(
                     """
                     UPDATE users
@@ -242,6 +279,7 @@ def login():
                     (user["id"],),
                 )
 
+                # Record Successful login
                 cursor.execute(
                     """
                     INSERT INTO login_attempts
@@ -264,8 +302,31 @@ def login():
                     (user["id"], username, ip_address, user_agent),
                 )
 
+                # Record security event
+
+                cursor.execute(
+                    """
+                    INSERT INTO security_events
+                    (
+                        user_id,
+                        event_type,
+                        description,
+                        severity
+                    )
+                    VALUES
+                    (
+                        %s,
+                        %s,
+                        %s,
+                        %s
+                    )
+                    """,
+                    (user["id"], "LOGIN_SUCCESS", "Successful authentication.", "LOW"),
+                )
+
                 connection.commit()
 
+                # Create Session
                 session.clear()
 
                 session["user_id"] = user["id"]
@@ -274,10 +335,14 @@ def login():
 
                 return redirect(url_for("dashboard"))
 
+
+            # Password incorrect
             except (VerifyMismatchError, VerificationError):
 
                 failed_attempts = user["failed_attempts"] + 1
 
+
+                # Three Failed Attempts
                 if failed_attempts >= MAX_LOGIN_ATTEMPTS:
 
                     cursor.execute(
@@ -291,6 +356,7 @@ def login():
                         (failed_attempts, user["id"]),
                     )
 
+                    # Security event
                     cursor.execute(
                         """
                         INSERT INTO security_events
@@ -312,14 +378,16 @@ def login():
                             user["id"],
                             "INTRUSION_LOCKDOWN",
                             "Three consecutive failed authentication attempts detected.",
-                            "CRITICAL",
-                        ),
+                            "CRITICAL"
+                        )
                     )
 
                     message = (
                         "Three incorrect attempts detected. "
                         "Your FortiVault account has been locked."
                     )
+
+                    # Less Than Three Attempts
 
                 else:
 
@@ -338,6 +406,8 @@ def login():
                         f"of {MAX_LOGIN_ATTEMPTS}."
                     )
 
+
+                # Record Failed Login
                 cursor.execute(
                     """
                     INSERT INTO login_attempts
@@ -357,7 +427,7 @@ def login():
                         %s
                     )
                     """,
-                    (user["id"], username, ip_address, user_agent),
+                    (user["id"], username, ip_address, user_agent)
                 )
 
                 connection.commit()
@@ -375,6 +445,7 @@ def login():
     return render_template("login.html")
 
 
+# Dashboard
 @app.route("/dashboard")
 def dashboard():
 
@@ -402,7 +473,7 @@ def dashboard():
                 WHERE user_id = %s
                 ORDER BY created_at DESC
                 """,
-                (session["user_id"],),
+                (session["user_id"],)
             )
 
             files = cursor.fetchall()
@@ -415,6 +486,7 @@ def dashboard():
     return render_template("dashboard.html", username=session["username"], files=files)
 
 
+# Vault
 @app.route("/vault")
 def vault():
 
@@ -424,6 +496,7 @@ def vault():
     return render_template("vault.html", username=session["username"])
 
 
+# chat
 @app.route("/chat")
 def chat():
 
@@ -433,6 +506,7 @@ def chat():
     return render_template("chat.html", username=session["username"])
 
 
+# Security
 @app.route("/security")
 def security():
 
@@ -474,6 +548,7 @@ def security():
     return render_template("security.html", username=session["username"], events=events)
 
 
+# Logout
 @app.route("/logout")
 def logout():
 
@@ -483,7 +558,7 @@ def logout():
 
     return redirect(url_for("login"))
 
-
+# Run Application
 if __name__ == "__main__":
 
     app.run(host="127.0.0.1", port=5000, debug=True)
