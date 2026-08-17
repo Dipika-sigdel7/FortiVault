@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>FortiVault | Dashboard</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+
+</head>
+
+<body>
+
+    <main class="auth-container">
+
+        <section class="login-card">
+
+            <div class="logo">
+                🛡️
+            </div>
+
+            <h1>
+                Welcome, {{ username }}
+            </h1>
+
+            <p class="subtitle">
+                Your FortiVault workspace is unlocked.
+            </p>
+
+            <div class="alert success">
+                🟢 Security Status: Protected
+            </div>
+
+            <p>
+                📁 Secure Vault
+            </p>
+
+            <br>
+
+            <p>
+                🔐 Encrypted Files
+            </p>
+
+            <br>
+
+            <p>
+                💬 Private Communication
+            </p>
+
+            <br>
+
+            <p>
+                🚨 Intrusion Detection
+            </p>
+
+            <br><br>
+
+            <a
+                href="{{ url_for('logout') }}"
+                class="login-button"
+                style="
+                    display:block;
+                    text-decoration:none;
+                "
+            >
+                Secure Logout
+            </a>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>
