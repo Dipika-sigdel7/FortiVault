@@ -9,6 +9,8 @@ from argon2.exceptions import (VerifyMismatchError, VerificationError)
 import os
 from functools import wraps
 
+from flask import jsonify
+
 from config import Config
 
 # Flask Configuration
@@ -446,6 +448,153 @@ def login():
             connection.close()
 
     return render_template("login.html")
+
+
+# For chats
+@app.route("/chat")
+def chat():
+    if "user_id" not in session:
+        flash("Please login to access Secure Chat.")
+        return redirect(url_for("login"))
+
+    return render_template("chat.html")
+
+# this lets a logged-in user find another registered user
+@app.route("/chat/users")
+def chat_users():
+    if "user_id" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    user_id = session["user_id"]
+
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT id, username
+        FROM users
+        WHERE id != %s
+        ORDER BY username
+    """, (user_id,))
+
+    users = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return jsonify(users)
+
+
+# send a message
+@app.route("/chat/send", methods=["POST"])
+def send_message():
+
+    if "user_id" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.get_json()
+
+    receiver_id = data.get("receiver_id")
+    message = data.get("message", "").strip()
+
+    if not receiver_id or not message:
+        return jsonify({
+            "error": "Receiver and message are required."
+        }), 400
+
+    sender_id = session["user_id"]
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT id
+        FROM users
+        WHERE id = %s
+    """, (receiver_id,))
+
+    receiver = cursor.fetchone()
+
+    if not receiver:
+        cursor.close()
+        conn.close()
+
+        return jsonify({
+            "error": "User does not exist."
+        }), 404
+
+    # Temporary storage
+    # We will connect this to your FortiVault encryption module next.
+    encrypted_message = message
+
+    cursor.execute("""
+        INSERT INTO messages
+        (
+            sender_id,
+            receiver_id,
+            encrypted_message
+        )
+        VALUES (%s, %s, %s)
+    """, (
+        sender_id,
+        receiver_id,
+        encrypted_message
+    ))
+
+    conn.commit()
+
+    cursor.close()
+    conn.close()
+
+    return jsonify({
+        "success": True,
+        "message": "Message sent."
+    })
+
+
+# Get conversation
+@app.route("/chat/messages/<int:user_id>")
+def get_messages(user_id):
+
+    if "user_id" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    current_user = session["user_id"]
+
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT
+            m.id,
+            m.sender_id,
+            m.receiver_id,
+            m.encrypted_message,
+            m.sent_at,
+            m.read_at,
+            u.username AS sender_username
+        FROM messages m
+        JOIN users u
+            ON m.sender_id = u.id
+        WHERE
+            (m.sender_id = %s AND m.receiver_id = %s)
+            OR
+            (m.sender_id = %s AND m.receiver_id = %s)
+        ORDER BY m.sent_at ASC
+    """, (
+        current_user,
+        user_id,
+        user_id,
+        current_user
+    ))
+
+    messages = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return jsonify(messages)
+
 
 
 # Dashboard
