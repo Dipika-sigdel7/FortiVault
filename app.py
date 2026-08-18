@@ -7,9 +7,9 @@ from argon2 import PasswordHasher
 from argon2.exceptions import (VerifyMismatchError, VerificationError)
 
 import uuid
-# from functools import wraps
+from functools import wraps
 
-# from flask import jsonify
+from flask import jsonify
 
 from config import Config
 

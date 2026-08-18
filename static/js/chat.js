@@ -1,7 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
 
     const userList = document.getElementById("user-list");
-
     const messagesContainer =
         document.getElementById("messages-container");
 
@@ -20,36 +19,36 @@ document.addEventListener("DOMContentLoaded", () => {
     const chatStatus =
         document.getElementById("chat-status");
 
-    const chatAvatar =
-        document.getElementById("chat-avatar");
-
-
     let selectedUserId = null;
 
 
-    // =====================================================
+    // =========================================================
     // LOAD FORTIVAULT USERS
-    // =====================================================
+    // =========================================================
 
     async function loadUsers() {
 
         try {
 
-            const response = await fetch("/chat/users");
+            const response = await fetch("/chat/users", {
+                method: "GET",
+                credentials: "same-origin"
+            });
+
+            const data = await response.json();
+
+            console.log("CHAT USERS RESPONSE:", data);
 
             if (!response.ok) {
 
                 throw new Error(
-                    "Unable to load users."
+                    data.error || "Unable to load users."
                 );
             }
 
-            const users = await response.json();
-
             userList.innerHTML = "";
 
-
-            if (users.length === 0) {
+            if (!Array.isArray(data) || data.length === 0) {
 
                 userList.innerHTML = `
                     <div class="loading-users">
@@ -61,21 +60,22 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
 
-            users.forEach(user => {
+            data.forEach(user => {
 
-                const userElement =
+                const userButton =
                     document.createElement("button");
 
-                userElement.className = "chat-user";
+                userButton.type = "button";
 
-                userElement.type = "button";
+                userButton.className = "chat-user";
 
-                userElement.innerHTML = `
+                userButton.innerHTML = `
                     <div class="user-avatar">
                         🔐
                     </div>
 
                     <div class="user-details">
+
                         <strong>
                             ${escapeHTML(user.username)}
                         </strong>
@@ -83,128 +83,87 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span>
                             FortiVault User
                         </span>
+
                     </div>
                 `;
 
 
-                userElement.addEventListener(
+                userButton.addEventListener(
                     "click",
-                    () => {
-
-                        selectUser(
-                            user.id,
-                            user.username
-                        );
-
-                    }
+                    () => selectUser(user)
                 );
 
 
-                userList.appendChild(userElement);
+                userList.appendChild(userButton);
 
             });
 
+        }
 
-        } catch (error) {
+        catch (error) {
 
             console.error(
-                "Chat user loading error:",
+                "CHAT USERS ERROR:",
                 error
             );
 
             userList.innerHTML = `
                 <div class="loading-users">
                     Unable to load FortiVault users.
+                    <br><br>
+                    <small>
+                        ${escapeHTML(error.message)}
+                    </small>
                 </div>
             `;
-
         }
-
     }
 
 
-    // =====================================================
+    // =========================================================
     // SELECT USER
-    // =====================================================
+    // =========================================================
 
-    function selectUser(userId, username) {
+    function selectUser(user) {
 
-        selectedUserId = userId;
+        selectedUserId = user.id;
 
-
-        chatUsername.textContent = username;
+        chatUsername.textContent = user.username;
 
         chatStatus.textContent =
             "Secure communication";
-
-        chatAvatar.textContent = "🔐";
-
 
         messageInput.disabled = false;
 
         sendButton.disabled = false;
 
-        messageInput.focus();
-
-
-        loadMessages(userId);
-
-
-        document
-            .querySelectorAll(".chat-user")
-            .forEach(user => {
-
-                user.classList.remove("active");
-
-            });
-
-
-        const users =
-            document.querySelectorAll(".chat-user");
-
-        users.forEach(user => {
-
-            if (
-                user.textContent
-                    .toLowerCase()
-                    .includes(username.toLowerCase())
-            ) {
-
-                user.classList.add("active");
-
-            }
-
-        });
-
+        loadMessages(user.id);
     }
 
 
-    // =====================================================
+    // =========================================================
     // LOAD MESSAGES
-    // =====================================================
+    // =========================================================
 
     async function loadMessages(userId) {
 
         try {
 
             const response =
-                await fetch(
-                    `/chat/messages/${userId}`
-                );
-
-
-            if (!response.ok) {
-
-                throw new Error(
-                    "Unable to load messages."
-                );
-
-            }
-
+                await fetch(`/chat/messages/${userId}`, {
+                    credentials: "same-origin"
+                });
 
             const messages =
                 await response.json();
 
+            if (!response.ok) {
+
+                throw new Error(
+                    messages.error ||
+                    "Unable to load messages."
+                );
+            }
 
             messagesContainer.innerHTML = "";
 
@@ -219,12 +178,12 @@ document.addEventListener("DOMContentLoaded", () => {
                         </div>
 
                         <h1>
-                            Start a Secure Conversation
+                            Start Secure Conversation
                         </h1>
 
                         <p>
                             No messages yet.
-                            Send your first encrypted message.
+                            Send a secure message.
                         </p>
 
                         <div class="security-badge">
@@ -243,16 +202,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 const messageElement =
                     document.createElement("div");
 
-
                 const isMine =
                     Number(message.sender_id) !==
                     Number(selectedUserId);
 
-
                 messageElement.className =
                     isMine
-                        ? "message sent"
-                        : "message received";
+                        ? "message message-sent"
+                        : "message message-received";
 
 
                 messageElement.innerHTML = `
@@ -266,9 +223,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         </p>
 
                         <small>
-                            ${formatTime(
-                                message.sent_at
-                            )}
+                            ${formatTime(message.sent_at)}
                         </small>
 
                     </div>
@@ -286,29 +241,28 @@ document.addEventListener("DOMContentLoaded", () => {
             messagesContainer.scrollTop =
                 messagesContainer.scrollHeight;
 
+        }
 
-        } catch (error) {
+        catch (error) {
 
             console.error(
-                "Message loading error:",
+                "MESSAGE ERROR:",
                 error
             );
 
         }
-
     }
 
 
-    // =====================================================
+    // =========================================================
     // SEND MESSAGE
-    // =====================================================
+    // =========================================================
 
     messageForm.addEventListener(
         "submit",
         async (event) => {
 
             event.preventDefault();
-
 
             if (!selectedUserId) {
 
@@ -317,7 +271,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 return;
-
             }
 
 
@@ -326,9 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
             if (!message) {
-
                 return;
-
             }
 
 
@@ -338,125 +289,114 @@ document.addEventListener("DOMContentLoaded", () => {
             try {
 
                 const response =
-                    await fetch(
-                        "/chat/send",
-                        {
-                            method: "POST",
+                    await fetch("/chat/send", {
 
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
+                        method: "POST",
 
-                            body: JSON.stringify({
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
 
-                                receiver_id:
-                                    selectedUserId,
+                        credentials:
+                            "same-origin",
 
-                                message:
-                                    message
+                        body: JSON.stringify({
 
-                            })
+                            receiver_id:
+                                selectedUserId,
 
-                        }
-                    );
+                            message:
+                                message
+
+                        })
+
+                    });
 
 
-                const result =
+                const data =
                     await response.json();
 
 
                 if (!response.ok) {
 
                     throw new Error(
-                        result.error ||
+                        data.error ||
                         "Message could not be sent."
                     );
-
                 }
 
 
                 messageInput.value = "";
 
-
                 await loadMessages(
                     selectedUserId
                 );
 
+            }
 
-            } catch (error) {
+            catch (error) {
 
                 console.error(
-                    "Send message error:",
+                    "SEND MESSAGE ERROR:",
                     error
                 );
 
                 alert(error.message);
 
+            }
 
-            } finally {
+            finally {
 
                 sendButton.disabled = false;
 
                 messageInput.focus();
-
             }
 
         }
     );
 
 
-    // =====================================================
-    // HTML ESCAPE
-    // =====================================================
+    // =========================================================
+    // ESCAPE HTML
+    // =========================================================
 
     function escapeHTML(value) {
 
         const div =
             document.createElement("div");
 
-        div.textContent = value;
+        div.textContent =
+            value ?? "";
 
         return div.innerHTML;
-
     }
 
 
-    // =====================================================
+    // =========================================================
     // FORMAT TIME
-    // =====================================================
+    // =========================================================
 
     function formatTime(timestamp) {
 
         if (!timestamp) {
-
             return "";
-
         }
 
         const date =
             new Date(timestamp);
 
-        if (isNaN(date.getTime())) {
-
+        if (Number.isNaN(date.getTime())) {
             return "";
-
         }
 
-        return date.toLocaleTimeString(
-            [],
-            {
-                hour: "2-digit",
-                minute: "2-digit"
-            }
-        );
-
+        return date.toLocaleString();
     }
 
 
-    // =====================================================
-    // START CHAT
-    // =====================================================
+    // =========================================================
+    // START
+    // =========================================================
 
     loadUsers();
 
