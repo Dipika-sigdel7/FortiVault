@@ -1,47 +1,243 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
     <title>FortiVault | Private Chat</title>
 
     <link
-      rel="stylesheet"
-      href="{{ url_for('static', filename='css/style.css') }}"
-    />
-  </head>
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
 
-  <body>
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/chat.css') }}"
+    >
+
+</head>
+
+
+<body>
+
     <div class="vault-page">
-      <header class="dashboard-header">
-        <div class="brand">
-          <div class="brand-icon">💬</div>
 
-          <div>
-            <h2>Private Chat</h2>
 
-            <span> FortiVault Communication </span>
-          </div>
-        </div>
+        <!-- =====================================================
+             HEADER
+        ====================================================== -->
 
-        <a href="{{ url_for('dashboard') }}" class="logout-button">
-          ← Dashboard
-        </a>
-      </header>
+        <header class="dashboard-header">
 
-      <main class="vault-main">
-        <section class="chat-placeholder">
-          <div class="chat-icon">🔐</div>
+            <div class="brand">
 
-          <h1>Private Communication</h1>
+                <div class="brand-icon">
+                    💬
+                </div>
 
-          <p>Secure user-to-user communication will be implemented here.</p>
+                <div>
 
-          <div class="security-badge">ENCRYPTED CHAT</div>
-        </section>
-      </main>
+                    <h2>
+                        Private Chat
+                    </h2>
+
+                    <span>
+                        FortiVault Communication
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <a
+                href="{{ url_for('dashboard') }}"
+                class="logout-button"
+            >
+                ← Dashboard
+            </a>
+
+        </header>
+
+
+
+        <!-- =====================================================
+             CHAT AREA
+        ====================================================== -->
+
+        <main class="vault-main">
+
+            <div class="chat-wrapper">
+
+
+                <!-- =================================================
+                     USER LIST
+                ================================================== -->
+
+                <aside class="chat-users">
+
+                    <div class="chat-users-header">
+
+                        <h3>
+                            FortiVault Users
+                        </h3>
+
+                        <span>
+                            Private connections
+                        </span>
+
+                    </div>
+
+
+                    <div
+                        id="user-list"
+                        class="user-list"
+                    >
+
+                        <div class="loading-users">
+                            Loading users...
+                        </div>
+
+                    </div>
+
+                </aside>
+
+
+
+                <!-- =================================================
+                     CHAT WINDOW
+                ================================================== -->
+
+                <section class="chat-window">
+
+
+                    <!-- CHAT HEADER -->
+
+                    <header class="chat-window-header">
+
+                        <div class="chat-user-info">
+
+                            <div
+                                class="chat-avatar"
+                                id="chat-avatar"
+                            >
+                                🔐
+                            </div>
+
+                            <div>
+
+                                <h3 id="chat-username">
+                                    Select a user
+                                </h3>
+
+                                <span id="chat-status">
+                                    Secure communication
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="encryption-status">
+
+                            🔒
+
+                            <span>
+                                Encrypted
+                            </span>
+
+                        </div>
+
+                    </header>
+
+
+
+                    <!-- =================================================
+                         MESSAGES
+                    ================================================== -->
+
+                    <div
+                        id="messages-container"
+                        class="messages-container"
+                    >
+
+                        <div class="chat-placeholder">
+
+                            <div class="chat-icon">
+                                🔐
+                            </div>
+
+                            <h1>
+                                FortiVault Secure Chat
+                            </h1>
+
+                            <p>
+                                Select another FortiVault user
+                                to start a private conversation.
+                            </p>
+
+                            <div class="security-badge">
+                                ENCRYPTED CHAT
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         MESSAGE INPUT
+                    ================================================== -->
+
+                    <form
+                        id="message-form"
+                        class="message-form"
+                    >
+
+                        <input
+                            type="text"
+                            id="message-input"
+                            placeholder="Type a secure message..."
+                            autocomplete="off"
+                            disabled
+                        >
+
+                        <button
+                            type="submit"
+                            id="send-button"
+                            disabled
+                        >
+                            ➤
+                        </button>
+
+                    </form>
+
+                </section>
+
+            </div>
+
+        </main>
+
     </div>
-  </body>
+
+
+    <!-- =========================================================
+         CHAT JAVASCRIPT
+    ========================================================== -->
+
+    <script
+        src="{{ url_for('static', filename='js/chat.js') }}"
+    ></script>
+
+</body>
+
 </html>

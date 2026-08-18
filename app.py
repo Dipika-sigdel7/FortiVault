@@ -6,16 +6,27 @@ from mysql.connector import Error
 from argon2 import PasswordHasher
 from argon2.exceptions import (VerifyMismatchError, VerificationError)
 
-import os
-from functools import wraps
+import uuid
+# from functools import wraps
 
-from flask import jsonify
+# from flask import jsonify
 
 from config import Config
 
 # Flask Configuration
 app = Flask(__name__)
 app.config.from_object(Config)
+
+
+# =========================================================
+# NEW SESSION COOKIE FOR EACH SERVER START
+# =========================================================
+# Prevents an old browser login session from being reused
+# when you restart Flask during development.
+app.config["SESSION_COOKIE_NAME"] = (
+    "fortivault_session_" + uuid.uuid4().hex
+)
+
 
 # Argon2 password hasher
 password_hasher = PasswordHasher()
@@ -459,31 +470,62 @@ def chat():
 
     return render_template("chat.html")
 
-# this lets a logged-in user find another registered user
+
+# =========================================================
+# GET FORTIVAULT USERS
+# =========================================================
+
 @app.route("/chat/users")
 def chat_users():
+
+    # User must be logged in
     if "user_id" not in session:
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({
+            "error": "Unauthorized. Please login."
+        }), 401
 
-    user_id = session["user_id"]
+    connection = get_db()
 
-    conn = get_db()
-    cursor = conn.cursor(dictionary=True)
+    if connection is None:
+        return jsonify({
+            "error": "Database connection failed."
+        }), 500
 
-    cursor.execute("""
-        SELECT id, username
-        FROM users
-        WHERE id != %s
-        ORDER BY username
-    """, (user_id,))
+    cursor = connection.cursor(dictionary=True)
 
-    users = cursor.fetchall()
+    try:
 
-    cursor.close()
-    conn.close()
+        current_user_id = session["user_id"]
 
-    return jsonify(users)
+        cursor.execute(
+            """
+            SELECT
+                id,
+                username
+            FROM users
+            WHERE id != %s
+            ORDER BY username ASC
+            """,
+            (current_user_id,)
+        )
 
+        users = cursor.fetchall()
+
+        return jsonify(users), 200
+
+    except Exception as error:
+
+        print("CHAT USERS ERROR:", error)
+
+        return jsonify({
+            "error": "Unable to load users.",
+            "details": str(error)
+        }), 500
+
+    finally:
+
+        cursor.close()
+        connection.close()
 
 # send a message
 @app.route("/chat/send", methods=["POST"])
@@ -647,15 +689,6 @@ def vault():
 
     return render_template("vault.html", username=session["username"])
 
-
-# chat
-@app.route("/chat")
-def chat():
-
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
-    return render_template("chat.html", username=session["username"])
 
 
 # Security
