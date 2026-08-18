@@ -1,10 +1,10 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask import (Flask, render_template, request, redirect, url_for, session, flash)
 
 import mysql.connector
 from mysql.connector import Error
 
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError, VerificationError
+from argon2.exceptions import (VerifyMismatchError, VerificationError)
 
 import os
 from functools import wraps
@@ -35,11 +35,13 @@ def get_db():
             database=app.config["DB_NAME"],
         )
 
+        print("✅ Flask database connection successful!")
+
         return connection
 
     except Error as error:
 
-        print("Database connection error:", error)
+        print("❌ Flask database connection error:", error)
 
         return None
 
@@ -209,11 +211,12 @@ def login():
             cursor.execute(
                 """
                 SELECT 
-                id,
-                username,
-                email,
-                password_hash,
-                failed_attempts,
+                    id,
+                    username,
+                    email,
+                    password_hash,
+                    failed_attempts,
+                    account_locked
                 FROM users
                 WHERE username = %s
                 """,
